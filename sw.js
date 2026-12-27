@@ -1,8 +1,8 @@
 /* Sovereign Polymath service worker — caches the app shell for offline use.
    The app shell is index.html (which contains all four tools inline) plus the
-   icons and manifest. API calls to your PocketBase backend are always network,
-   never cached, so sync stays live. */
-const CACHE = 'sovereign-pwa-v3';
+   icons and manifest. Requests to other hosts (GitHub, the Anthropic API) pass
+   straight to the network. */
+const CACHE = 'sovereign-pwa-v8';
 const SHELL = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const SHELL = [
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); })); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -27,11 +27,10 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   var url = e.request.url;
-  // Never cache backend/API traffic — sync must hit the network.
-  if (url.indexOf('/api/') > -1 || e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(url).origin !== self.location.origin) return;
   // App shell: cache-first, fall back to network, then update cache.
   e.respondWith(
-    caches.match(e.request).then(function (hit) {
+    caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       return fetch(e.request).then(function (res) {
         if (res && res.ok && res.type === 'basic') {
