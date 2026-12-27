@@ -2,7 +2,7 @@
    The app shell is index.html (which contains all four tools inline) plus the
    icons and manifest. Requests to other hosts (GitHub, the Anthropic API) pass
    straight to the network. */
-const CACHE = 'sovereign-pwa-v8';
+const CACHE = 'sovereign-pwa-v9';
 const SHELL = [
   './',
   './index.html',
